@@ -239,7 +239,7 @@ function topBar(backTo) {
     ${tester ? `<span class="who">Testing: <b>${esc(tester)}</b> <button data-act="switch">Switch</button></span>` : ""}</div>`;
 }
 function saveNote() {
-  if (pending.length) return `<p class="note">${pending.length} rating${pending.length > 1 ? "s are" : " is"} saved on this phone and will send when you're back online.</p>`;
+  if (pending.length) return `<p class="note">${pending.length} rating${pending.length > 1 ? "s are" : " is"} saved on this phone and will send automatically the next time you open this.</p>`;
   return "";
 }
 
