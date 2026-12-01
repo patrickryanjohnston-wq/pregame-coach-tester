@@ -138,7 +138,7 @@ let audio = null;
 // ---------- storage ----------
 // Every rating is kept on this phone (to know what he's heard) and sent to the
 // Supabase "ratings" table. Ones that fail to send wait in a queue and retry.
-const SUPABASE_URL = "__SUPABASE_URL__", SUPABASE_KEY = "__SUPABASE_KEY__";
+const SUPABASE_URL = "https://rbknclusztgunbiegjnx.supabase.co", SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJia25jbHVzenRndW5iaWVnam54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1MzQyNjIsImV4cCI6MjExMDExMDI2Mn0.aOYgOCKSeJEhMde0ar-y2FZ7pztD1nhtWkyQ_ny1k8o";
 function load(k) { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 let ratings = load("pc_history");
@@ -148,29 +148,41 @@ function deviceId() { let d = null; try { d = localStorage.getItem("pc_device");
 async function send(r) {
   if (SUPABASE_URL.startsWith("__")) return false;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/ratings`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/pregame_ratings`, {
       method: "POST",
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" },
       body: JSON.stringify(r),
     });
-    return res.ok;
+    return res.ok || res.status === 409;  // 409 = already received
   } catch (e) { return false; }
 }
-async function flushPending() {
-  if (!pending.length) return;
-  const left = [];
-  for (const r of pending) if (!(await send(r))) left.push(r);
-  pending = left; store("pc_pending", pending);
+// One flush at a time; it keeps going until every queued rating has had a try,
+// including ones added while it runs.
+let flushPromise = null;
+function flushPending() {
+  if (!flushPromise) flushPromise = doFlush().finally(() => { flushPromise = null; });
+  return flushPromise;
+}
+async function doFlush() {
+  const tried = new Set();
+  for (;;) {
+    const r = pending.find(x => !tried.has(x));
+    if (!r) break;
+    tried.add(r);
+    if (await send(r)) { pending = pending.filter(x => x !== r); store("pc_pending", pending); }
+  }
   if (state.screen === "home") render();
 }
 flushPending();
 window.addEventListener("online", flushPending);
 
 async function saveRating(r) {
+  // Queue first, so a rating survives the page closing mid-send.
+  r.client_id = r.client_id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
   ratings.push(r); store("pc_history", ratings);
-  if (await send(r)) { flushPending(); return true; }
   pending.push(r); store("pc_pending", pending);
-  return false;
+  await flushPending();
+  return !pending.includes(r);
 }
 const ratedBy = (who) => ratings.filter(r => r.tester === who);
 const ratedIds = (who) => new Set(ratedBy(who).map(r => r.speech_id));
