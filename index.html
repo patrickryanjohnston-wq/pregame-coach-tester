@@ -283,7 +283,7 @@ function renderPlay() {
       <span class="time" id="time">0:00</span>
       <details class="words"><summary>Show the words</summary><p>${esc(plain(s.text))}</p></details>
     </div>
-    <button class="btn" data-act="toRate">Rate this speech</button>
+    <button class="btn" data-act="toRate">${s.persona === "night_talk" ? "Answer 3 quick questions" : "Rate this speech"}</button>
     ${s.persona === "night_talk" ? "" : `<button class="btn ghost" data-act="another">Skip, play a different one</button>`}`;
   setupAudio(s);
 }
@@ -310,7 +310,27 @@ function setupAudio(s) {
 }
 function stopAudio() { if (audio) { audio.pause(); audio.src = ""; audio = null; } }
 
+// Night talks get three one-tap questions instead of stars and chips.
+const NIGHT_QS = [
+  { key: "day", q: "How was your day?", opts: ["Great", "Okay", "Rough"] },
+  { key: "feel_now", q: "How do you feel now?", opts: ["Still wound up", "A little calmer", "Relaxed", "Sleepy"] },
+  { key: "helped", q: "Did the talk help?", opts: ["Not really", "A little", "A lot"] },
+];
+function renderNightRate() {
+  const r = state.rating || (state.rating = { answers: {} });
+  const done = NIGHT_QS.every(q => r.answers[q.key]);
+  app.innerHTML = `${topBar()}
+    <p class="step">Dr. Rest</p><h2>Three quick questions</h2>
+    ${NIGHT_QS.map(q => `<p class="label">${esc(q.q)}</p>
+      <div class="choices ${q.opts.length === 4 ? "two" : ""}" style="${q.opts.length === 3 ? "grid-template-columns:repeat(3,1fr)" : ""}">
+        ${q.opts.map(o => `<button class="choice ${r.answers[q.key] === o ? "on" : ""}" style="text-align:center;align-items:center" data-nq="${q.key}" data-nv="${esc(o)}">${esc(o)}</button>`).join("")}
+      </div>`).join("")}
+    <button class="btn" data-act="submit" ${done ? "" : "disabled"}>${done ? "Done, good night" : "Answer all three"}</button>
+    ${saveNote()}`;
+}
+
 function renderRate() {
+  if (state.speech.persona === "night_talk") return renderNightRate();
   const s = state.speech, r = state.rating || (state.rating = { stars: 0, liked: [], disliked: [], note: "", favorite: false });
   const starSvg = `<svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>`;
   const words = ["Bad", "Meh", "OK", "Good", "Awesome"];
@@ -373,6 +393,7 @@ app.addEventListener("click", e => {
     return;
   }
   if (d.star) { state.rating.stars = Number(d.star); renderRate(); return; }
+  if (d.nq) { state.rating.answers[d.nq] = d.nv; renderNightRate(); return; }
   if (d.like) { toggle(state.rating.liked, d.like); t.classList.toggle("on"); return; }
   if (d.dislike) { toggle(state.rating.disliked, d.dislike); t.classList.toggle("on"); return; }
   switch (d.act) {
@@ -393,9 +414,12 @@ function toggle(arr, v) { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1)
 async function submit(btn) {
   btn.disabled = true; btn.textContent = "Sending…";
   const s = state.speech, r = state.rating, c = state.checkin;
+  const night = s.persona === "night_talk";
   const doc = {
     tester, speech_id: s.id, persona: s.persona, title: s.title, style: s.style || [],
-    stars: r.stars, liked: r.liked, disliked: r.disliked, note: r.note.trim().slice(0, 2000), favorite: r.favorite,
+    stars: night ? null : r.stars, liked: night ? [] : r.liked, disliked: night ? [] : r.disliked,
+    note: night ? "" : r.note.trim().slice(0, 2000), favorite: night ? false : r.favorite,
+    answers: night ? r.answers : null,
     checkin: c ? { mode: c.mode, confidence: c.confidence, opponent: c.opponent || null, intensity: c.intensity || null, feeling: c.feeling, focus: c.focus, type: c.type } : null,
     listened_secs: Math.round(state.listened || 0), finished: !!state.finished,
     rated_at: new Date().toISOString(), library_version: LIB.version, device_id: deviceId(),
