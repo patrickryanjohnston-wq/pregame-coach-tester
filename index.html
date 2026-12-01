@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#c4451c">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Pregame Coach Tester</title>
+
+<meta name="apple-mobile-web-app-title" content="Pregame Coach">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone-width column, one big decision per screen, thumb-sized buttons */
+:root {
+  --bg: #eef1ef; --surface: #ffffff; --fg: #141716; --muted: #5a6260; --line: #d5dad8;
+  --accent: #c4451c; --accent-fg: #ffffff; --accent-soft: #fbe5dc;
+  --iron: #3b4a5a; --walt: #5b7a4f; --jay: #c4451c; --rest: #4a4f86;
+  --good: #2f7d4f; --bad: #b3362c;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111413; --surface: #1b1f1e; --fg: #edf0ef; --muted: #a0a8a6; --line: #2e3432;
+  --accent: #f0794f; --accent-fg: #1a0d07; --accent-soft: #3a2219;
+  --iron: #9fb3c8; --walt: #a5c796; --jay: #f0794f; --rest: #a9adf0;
+  --good: #6fcf97; --bad: #f08a80; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111413; --surface: #1b1f1e; --fg: #edf0ef; --muted: #a0a8a6; --line: #2e3432;
+  --accent: #f0794f; --accent-fg: #1a0d07; --accent-soft: #3a2219;
+  --iron: #9fb3c8; --walt: #a5c796; --jay: #f0794f; --rest: #a9adf0;
+  --good: #6fcf97; --bad: #f08a80; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+.wrap { max-width: 480px; margin: 0 auto; padding-block: 16px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; }
+.back { background: none; border: 0; color: var(--muted); font: 600 15px var(--body); padding: 8px 0; cursor: pointer; }
+.who { font-size: 13px; color: var(--muted); }
+.who button { background: none; border: 0; color: var(--accent); font: 600 13px var(--body); cursor: pointer; padding: 4px; }
+h1 { font-family: var(--display); font-size: 44px; line-height: .95; margin: 0; text-wrap: balance; text-transform: uppercase; letter-spacing: .01em; }
+h2 { font-family: var(--display); font-size: 32px; line-height: 1; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0; }
+.step { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0; }
+.choices { display: grid; gap: 10px; }
+.choices.two { grid-template-columns: 1fr 1fr; }
+.choices.five { grid-template-columns: repeat(5, 1fr); }
+.choice { background: var(--surface); color: var(--fg); border: 2px solid var(--line); border-radius: 14px; padding: 16px 14px; font: 600 18px var(--body); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 60px; justify-content: center; }
+.choice small { font: 400 14px var(--body); color: var(--muted); }
+.choice.num { text-align: center; font: 700 24px var(--display); padding: 14px 0; align-items: center; }
+.choice:active, .choice.on { border-color: var(--accent); background: var(--accent-soft); }
+.choice:disabled { opacity: .45; cursor: default; }
+.choice:focus-visible, .btn:focus-visible, .chip:focus-visible, .star:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scale { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: -4px; }
+.btn { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 14px; padding: 16px; font: 700 18px var(--body); cursor: pointer; width: 100%; }
+.btn.ghost { background: transparent; color: var(--fg); border: 2px solid var(--line); }
+.btn:disabled { opacity: .4; }
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; }
+.big-mode { padding: 22px 18px; border-radius: 18px; border: 0; color: #fff; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.big-mode b { font: 700 30px var(--display); text-transform: uppercase; line-height: 1; }
+.big-mode span { font: 500 15px var(--body); opacity: .9; }
+.big-mode.pre { background: linear-gradient(135deg, #c4451c, #8a2b0f); }
+.big-mode.night { background: linear-gradient(135deg, #3d4280, #1f2248); }
+.progress-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--good); border-radius: 99px; width: 0; transition: width .3s; }
+.link { background: none; border: 0; color: var(--accent); font: 600 15px var(--body); cursor: pointer; padding: 6px 0; text-align: left; }
+.player { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.coach-badge { font: 700 13px var(--body); letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px; border-radius: 99px; color: var(--bg); }
+.play { width: 96px; height: 96px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-fg); cursor: pointer; display: grid; place-items: center; }
+.play svg { width: 40px; height: 40px; fill: currentColor; }
+.time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.track { width: 100%; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.track > i { display: block; height: 100%; width: 0; background: var(--accent); }
+details.words { width: 100%; text-align: left; font-size: 15px; }
+details.words summary { color: var(--muted); cursor: pointer; font-weight: 600; }
+details.words p { color: var(--muted); }
+.stars { display: flex; gap: 6px; justify-content: space-between; }
+.star { flex: 1; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 10px 0 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font: 600 11px var(--body); }
+.star svg { width: 30px; height: 30px; fill: var(--line); }
+.star.on { border-color: var(--accent); color: var(--fg); }
+.star.on svg { fill: #f2b01e; }
+.label { font: 700 15px var(--body); margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--surface); border: 2px solid var(--line); border-radius: 99px; padding: 9px 14px; font: 600 15px var(--body); color: var(--fg); cursor: pointer; }
+.chip.good.on { border-color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--surface)); }
+.chip.bad.on { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, var(--surface)); }
+textarea { width: 100%; min-height: 90px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font: 400 16px var(--body); padding: 12px; resize: vertical; }
+.fav { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+.fav input { width: 22px; height: 22px; accent-color: var(--accent); }
+.note { font-size: 14px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--fg); margin: 0; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; text-align: left; font: inherit; color: var(--fg); width: 100%; }
+.item .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.item .t { flex: 1; min-width: 0; }
+.item .t b { display: block; font-weight: 600; }
+.item .t small { color: var(--muted); }
+.item .done { color: var(--good); font-weight: 700; font-size: 14px; flex: none; }
+.group-h { font: 700 20px var(--display); text-transform: uppercase; margin: 10px 0 0; }
+.center { text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+</head>
+<body>
+<main class="wrap" id="app" aria-live="polite"></main>
+
+<script id="library" type="application/json">{"version":1,"tag_legend":{"mode":"game | practice | any","confidence":"low (1-4) | mid (5-7) | high (8-10)","context":"game: weaker | even | tougher; practice: easy (intensity 1-2) | hard (intensity 3-5)","feeling":"pumped | nervous | tired | frustrated","focus":"rebounds | ball_care | defense | none","style":"what kind of speech it is; used to learn what the kids like"},"speeches":[{"id":"iron-01","persona":"fire_me_up","title":"Make them tired of you","mode":"game","confidence":["low","mid"],"context":["tougher"],"feeling":["nervous","pumped"],"focus":["rebounds"],"style":["short_punchy","basketball_tips","repetition"],"text":"Listen up. They're bigger. They're older. Maybe they're better on paper. Good. Paper doesn't play. You do. Here's the job. Every shot goes up, you find a body. You hit him. You box out. Then you go get the ball. Not with your hands. With your heart. Every rebound. Every time. They'll get tired of you by the second quarter. That's the plan. Make them tired of you. Now go."},{"id":"iron-02","persona":"fire_me_up","title":"Be that team","mode":"game","confidence":["mid","high"],"context":["even"],"feeling":["pumped","nervous"],"focus":["ball_care"],"style":["basketball_tips","mistakes_ok"],"text":"Game day. Even matchup. That means it comes down to the little things. And the biggest little thing is the ball. Two hands. Strong grip. Eyes up. Don't throw it to where your teammate was. Throw it to where he's going. If they pressure you, stay low. Pivot. Find the open man. You turn it over? Fine. Sprint back. Get a stop. Next play. The team that takes care of the ball wins tonight. Be that team."},{"id":"iron-03","persona":"fire_me_up","title":"Easy is a lie","mode":"game","confidence":["high"],"context":["weaker"],"feeling":["pumped"],"focus":["none","defense"],"style":["tough_love","standards"],"text":"Here's the trap. The other team looks weak. And you think tonight will be easy. That's how good teams lose. Easy is a lie. You play this game the same way you'd play the best team in the league. Full speed. Hands up on defense. Dive for loose balls. Respect the game, not the scoreboard. Your standard doesn't change based on who's across from you. Your standard is your standard. Go show it."},{"id":"iron-04","persona":"fire_me_up","title":"Go get the tired ones","mode":"practice","confidence":["low","mid","high"],"context":["hard"],"feeling":["tired"],"focus":["none"],"style":["short_punchy","tough_love","repetition"],"text":"You're tired. I know. Everybody's tired. Here's the secret. Tired is where it starts counting. Anybody can work hard when they feel good. Today, when your legs are heavy, you run anyway. You finish the drill. You don't walk. You don't jog the last few steps. You sprint through the line. That's the rep that makes you better. Not the easy ones. The tired ones. Go get the tired ones."},{"id":"iron-05","persona":"fire_me_up","title":"Take it personal","mode":"practice","confidence":["mid","high"],"context":["easy","hard"],"feeling":["pumped","tired"],"focus":["defense"],"style":["basketball_tips","tough_love"],"text":"Practice today. We're working on defense. Defense isn't talent. It's a choice. Stance low. Butt down. Hands active. Stay between your man and the basket. Talk. Call out screens. Loud. When he drives, slide your feet. Don't reach. Make him go where you want him to go. Defense is boring to some kids. Not to you. You take it personal. Nobody scores easy on you today. Not in a drill. Not ever."},{"id":"iron-06","persona":"fire_me_up","title":"Channel it","mode":"any","confidence":["low","mid","high"],"context":["weaker","even","tougher","easy","hard"],"feeling":["frustrated"],"focus":["none","rebounds","defense"],"style":["short_punchy","reset"],"text":"You're frustrated. Good. Don't waste it. Frustration is energy. Most kids let it leak out. They complain. They argue with the ref. They hang their head. Not you. You take that fire and you put it into the next play. Play harder defense. Crash the boards harder. Sprint the floor. Let your effort do the talking. You don't need to say a word. Lock it in. Channel it. Go to work."},{"id":"iron-07","persona":"fire_me_up","title":"Count on your work","mode":"game","confidence":["low"],"context":["weaker","even","tougher"],"feeling":["nervous","tired"],"focus":["none","ball_care"],"style":["preparation","one_play_at_a_time"],"text":"Confidence comes and goes. Don't count on it. Count on your work. You've been in the gym. You've done the drills. You've run the sprints. That work doesn't disappear because you feel shaky today. It's in your legs. It's in your hands. So you don't need to feel great to play great. You just need to do your job. One possession at a time. Play hard. Play smart. The confidence will catch up."},{"id":"iron-08","persona":"fire_me_up","title":"Pull the same rope","mode":"game","confidence":["mid","high"],"context":["even","tougher"],"feeling":["pumped"],"focus":["none"],"style":["team_first","leadership"],"text":"Today, it's not about you. It's about the team. Your job is to make everybody around you better. Set a hard screen. Make the extra pass. Talk on defense. Pick your teammate up when he falls. Cheer from the bench if you're sitting. Every guy on that roster needs to know you've got his back. That's what winning teams look like. One unit. Pulling the same rope. So lead today. Not with your mouth. With your actions. Let's go."},{"id":"walt-01","persona":"calm_me_down","title":"Call it excitement","mode":"game","confidence":["low","mid"],"context":["tougher","even"],"feeling":["nervous"],"focus":["none"],"style":["breathing","reframe_nerves"],"text":"Hey there. Let's take a big breath together. In through your nose... hold it a second... and let it all out. Good. Now, I can tell you're nervous. That team looks tough, doesn't it? Well, here's something I learned after a lot of years coaching. Nerves and excitement feel exactly the same in your body. Your heart beats faster, your hands get a little jittery. So let's call it excitement. You're excited to see what you can do. One more breath... in... and out. There. Go play your game."},{"id":"walt-02","persona":"calm_me_down","title":"Next play","mode":"game","confidence":["low"],"context":["weaker","even","tougher"],"feeling":["nervous","frustrated"],"focus":["none","ball_care"],"style":["mistakes_ok","reset"],"text":"You know what? Everybody misses. The best players in the world miss about half their shots. Half! And they keep shooting. So today, if you miss one, or you throw a bad pass, I want you to do one thing. Take a little breath, clap your hands once, and say, next play. That's it. Mistakes are just part of the game, like dribbling and passing. They don't mean anything about you. You're a good player, and you're a good kid. Now go have some fun out there."},{"id":"walt-03","persona":"calm_me_down","title":"Just one thing","mode":"practice","confidence":["low","mid"],"context":["easy","hard"],"feeling":["tired","frustrated"],"focus":["none","defense"],"style":["breathing","one_play_at_a_time"],"text":"Rough day? That's alright. Some days are like that. You don't have to be perfect at practice today. You just have to show up and try. That's all anybody's asking. Let's breathe together. In... and out. Now, here's a little trick. Pick one thing you want to do well today. Just one. Maybe it's talking on defense. Maybe it's hustling back. Do that one thing, and let everything else be. By the end, you'll feel better than you do right now. I promise."},{"id":"walt-04","persona":"calm_me_down","title":"Fast feet, calm mind","mode":"game","confidence":["mid","high"],"context":["weaker","even","tougher"],"feeling":["pumped"],"focus":["ball_care"],"style":["breathing","basketball_tips"],"text":"Whoa, I can feel that energy! That's wonderful. Now let's put a little steering wheel on it. When you're real pumped up, you want to go a hundred miles an hour. But the ball likes a calm driver. So slow your breathing down... in... and out. When you get the ball today, take a half second. Look up. See the floor. Then make your move. Fast feet, calm mind. That's the secret. You've got this, kid."},{"id":"walt-05","persona":"calm_me_down","title":"The last cookie in the jar","mode":"game","confidence":["low","mid"],"context":["even","tougher"],"feeling":["nervous","pumped"],"focus":["rebounds"],"style":["story","humor"],"text":"Let me tell you about a boy I coached a long time ago. He wasn't the tallest. He wasn't the fastest. But every time a shot went up, he went after that ball like it was the last cookie in the jar. Boxed out, jumped, grabbed it with two hands. By the end of the season, he led the whole team in rebounds. Not because he was the biggest. Because he wanted it the most. Today, you can be that kid. Take a breath, and go get those boards."},{"id":"walt-06","persona":"calm_me_down","title":"Trust your body","mode":"game","confidence":["low","mid"],"context":["weaker","even","tougher"],"feeling":["nervous"],"focus":["none"],"style":["body_check","breathing"],"text":"Before you go out there, let's check in with your body. Roll your shoulders back... and let them drop. Shake out your hands. Wiggle your toes in your shoes. Now take a slow breath in... and let it go. Feel that? Your body's ready. It knows how to dribble. It knows how to shoot. It knows how to run. You don't have to think about every little thing. Just trust it. Let your body play, and you just enjoy the game."},{"id":"walt-07","persona":"calm_me_down","title":"A gift","mode":"practice","confidence":["mid","high"],"context":["easy"],"feeling":["pumped","tired"],"focus":["none"],"style":["gratitude","have_fun"],"text":"Here's something folks forget. Getting to play this game is a gift. You've got legs that can run, and a team to play with, and people who love watching you. So today at practice, enjoy it. Smile a little. Cheer for your teammates when they do something good. Work hard, sure, but have fun with it too. The kids who love the game are the ones who keep getting better. And I can tell, you love this game."},{"id":"walt-08","persona":"calm_me_down","title":"Stay in front","mode":"game","confidence":["low","mid"],"context":["tougher","even"],"feeling":["nervous","frustrated"],"focus":["defense"],"style":["basketball_tips","breathing","keep_it_simple"],"text":"Big game today. Let's keep it simple. On defense, there's only one thing you have to remember. Stay in front of your player. That's it. Feet moving, knees bent, hands up. You don't have to steal the ball. You don't have to block a shot. Just stay in front. Let your teammates help. Take a breath... in... and out. When your mind gets busy, come back to that one thing. Stay in front. You'll be just fine."},{"id":"jay-01","persona":"give_me_confidence","title":"Stand out","mode":"game","confidence":["low"],"context":["weaker","even","tougher"],"feeling":["nervous","frustrated"],"focus":["none","ball_care"],"style":["hype","you_are_good"],"text":"Hey. Hey! Look at me. Why are you doubting yourself? I've watched you. You've got handles. You've got a motor that doesn't quit. Remember that time you stole the ball and went coast to coast? Yeah. That was you. Not luck. You. So today, play like that kid. Want the ball. Call for it. When you get it, attack. You're not here to fit in. You're here to stand out. Let's go!"},{"id":"jay-02","persona":"give_me_confidence","title":"Not tonight, big man","mode":"game","confidence":["low","mid"],"context":["tougher"],"feeling":["nervous","pumped"],"focus":["rebounds"],"style":["humor","hype","basketball_tips"],"text":"Okay, so they're big. Cool. Big guys are slow. You know what that means? You're gonna beat them to every spot. Shot goes up, you put a body on somebody, then you go up and snatch that ball like it owes you rent. Every rebound you grab is a little message. Not tonight, big man. Grab ten of them and they'll be talking about you on the bus ride home. You ready? I know you're ready. Go!"},{"id":"jay-03","persona":"give_me_confidence","title":"Cold-blooded","mode":"game","confidence":["mid","high"],"context":["even","tougher"],"feeling":["pumped","nervous"],"focus":["ball_care"],"style":["basketball_tips","you_are_good"],"text":"Real talk. You know what separates good guards from great ones? They don't give the ball away. Anybody can do a flashy crossover. Great players make the simple play. Strong dribble, eyes up, hit the open guy. You know how to do this. You've been doing it all season. So today, be the guy coach never worries about. Steady. Smart. Cold-blooded. Take care of that rock, and we win. Simple as that."},{"id":"jay-04","persona":"give_me_confidence","title":"Hardest worker in the gym","mode":"practice","confidence":["mid","high"],"context":["easy","hard"],"feeling":["pumped"],"focus":["none"],"style":["challenge","hype"],"text":"Feeling good today? Love that. Here's a challenge. Be the hardest worker in the gym. Not the best. The hardest working. First in every line. Loudest voice on defense. Sprinting every drill. Coach is gonna notice. Your teammates are gonna notice. And the crazy part? When you outwork everybody, the skills come anyway. That's how it works. Go make practice look like a highlight reel."},{"id":"jay-05","persona":"give_me_confidence","title":"You've already been there","mode":"game","confidence":["low","mid"],"context":["even","tougher"],"feeling":["nervous"],"focus":["rebounds","defense"],"style":["visualization","reframe_nerves"],"text":"Close your eyes for a sec. Picture the first play of the game. You catch the ball, you're calm, you make the right move. Boom. Now picture yourself on defense, sliding your feet, getting a stop. Picture a rebound. Two hands, chin it, outlet. See it? Good. Your brain just practiced it. So when it happens for real, you've already been there. Nerves just mean you care. Now open your eyes, and go do what you just saw."},{"id":"jay-06","persona":"give_me_confidence","title":"Be brave","mode":"game","confidence":["high"],"context":["weaker"],"feeling":["pumped"],"focus":["none","ball_care"],"style":["challenge","have_fun"],"text":"Alright, they're not the toughest team. So here's what I want. Don't play down. Play your game. Run hard. Share the ball. Lock up on D. And this is your chance to try stuff you've been working on. That left hand? Use it. That pull-up? Shoot it. That's how you get better, by being brave when you can. Respect them, play hard every second, and have some fun. Let's get it!"},{"id":"jay-07","persona":"give_me_confidence","title":"Stack them up","mode":"any","confidence":["low","mid"],"context":["weaker","even","tougher","easy","hard"],"feeling":["frustrated","tired"],"focus":["none"],"style":["short_punchy","reset","mistakes_ok"],"text":"Bad game so far? Bad week? Doesn't matter. Here's what I know about you. You bounce back. Every time. Champions aren't the people who never mess up. They're the people who mess up and keep coming. So shake it off. Next play is a brand new chance. Make one good play. Then another. Stack them up. Before you know it, you're rolling again. Go!"},{"id":"jay-08","persona":"give_me_confidence","title":"Earn respect","mode":"practice","confidence":["mid","high"],"context":["hard"],"feeling":["pumped","tired"],"focus":["defense"],"style":["challenge","basketball_tips","humor"],"text":"Defense days are where you earn respect. Offense is fun. Everybody likes scoring. But the players coaches love? They guard. So today, I want you to make the guy across from you hate practice. In a good way. Stay in his chest. Slide, slide, slide. Contest everything. Talk the whole time. When the drill ends, he should be tired of seeing your face. That's a win. Go earn it."},{"id":"rest-01","persona":"night_talk","title":"Before game day","mode":"night","style":["breathing","let_go","visualization","affirmations"],"text":"Hey. It's time to let the day go. Get comfortable, and let your body sink into the bed. \u003cbreak time=\"1.5s\" /> Let's breathe together. Breathe in slowly... two... three... four. \u003cbreak time=\"1s\" /> And breathe out... two... three... four... five... six. \u003cbreak time=\"2s\" /> One more time. In. \u003cbreak time=\"2s\" /> And out. \u003cbreak time=\"2.5s\" /> Whatever happened today, it's done now. You don't need to carry it to bed. Imagine putting it in a little box, and setting the box on a shelf. \u003cbreak time=\"2s\" /> Now let's think about tomorrow's game. Picture the gym. Hear the sneakers squeak. See yourself warming up, loose and relaxed. \u003cbreak time=\"2s\" /> The game starts. You're calm. You're moving your feet on defense. You're grabbing rebounds with two strong hands. \u003cbreak time=\"2s\" /> If you make a mistake, you just nod, and run back. Next play. \u003cbreak time=\"2.5s\" /> Now say these words with me, quietly, in your head. \u003cbreak time=\"1.5s\" /> I am prepared. \u003cbreak time=\"3s\" /> I trust my training. \u003cbreak time=\"3s\" /> I play with a calm mind and a strong heart. \u003cbreak time=\"3s\" /> Mistakes don't stop me. I move on to the next play. \u003cbreak time=\"3s\" /> I belong. \u003cbreak time=\"3s\" /> One more time, slower now. \u003cbreak time=\"2s\" /> I am... prepared. \u003cbreak time=\"3s\" /> I trust... my training. \u003cbreak time=\"3s\" /> I play with a calm mind... and a strong heart. \u003cbreak time=\"3s\" /> Mistakes don't stop me. \u003cbreak time=\"3s\" /> I belong. \u003cbreak time=\"3s\" /> Good night. You're ready."},{"id":"rest-02","persona":"night_talk","title":"After a tough day","mode":"night","style":["breathing","self_kindness","affirmations"],"text":"Some days don't go the way we want. That's okay. Every player who ever lived has had days like this one. \u003cbreak time=\"2s\" /> Let's start with your breath. Breathe in... \u003cbreak time=\"2s\" /> and let it out slowly, like you're blowing out a candle. \u003cbreak time=\"2.5s\" /> Again. In... \u003cbreak time=\"2s\" /> and out. \u003cbreak time=\"2.5s\" /> Now let your shoulders relax. Let your hands go loose. Let your legs get heavy. \u003cbreak time=\"2s\" /> Think of one thing you did well today. Even something small. Maybe you hustled back. Maybe you helped a teammate up. Hold on to that one thing. \u003cbreak time=\"3s\" /> The rest, you can let go. Tomorrow is a fresh start. \u003cbreak time=\"2s\" /> Say these words in your head, nice and slow. \u003cbreak time=\"1.5s\" /> I am more than one game. \u003cbreak time=\"3s\" /> I learn from every day. \u003cbreak time=\"3s\" /> I am proud of my effort. \u003cbreak time=\"3s\" /> I am getting better. \u003cbreak time=\"3s\" /> I belong. \u003cbreak time=\"3s\" /> Once more, even slower. \u003cbreak time=\"2s\" /> I am more than... one game. \u003cbreak time=\"3s\" /> I learn... from every day. \u003cbreak time=\"3s\" /> I am proud... of my effort. \u003cbreak time=\"3s\" /> I am getting... better. \u003cbreak time=\"3s\" /> I belong. \u003cbreak time=\"3s\" /> Rest now. Tomorrow's a new day."},{"id":"rest-03","persona":"night_talk","title":"Before practice","mode":"night","style":["body_check","breathing","affirmations"],"text":"Let's get your body ready for sleep. Start with your feet. Squeeze your toes tight... \u003cbreak time=\"2s\" /> and let them go. \u003cbreak time=\"2s\" /> Now your legs. Tighten them up... \u003cbreak time=\"2s\" /> and relax. Feel them sink down. \u003cbreak time=\"2s\" /> Your hands. Make two fists... \u003cbreak time=\"2s\" /> and open them. \u003cbreak time=\"2s\" /> Your shoulders. Lift them up to your ears... \u003cbreak time=\"2s\" /> and drop them. \u003cbreak time=\"2.5s\" /> Good. Now one slow breath in... \u003cbreak time=\"2s\" /> and out. \u003cbreak time=\"3s\" /> Tomorrow is practice. Practice is where you get better, one rep at a time. You don't have to be perfect. You just have to show up and work. \u003cbreak time=\"2s\" /> Say these words in your head. \u003cbreak time=\"1.5s\" /> I work hard. \u003cbreak time=\"3s\" /> I listen and I learn. \u003cbreak time=\"3s\" /> I am a good teammate. \u003cbreak time=\"3s\" /> I get better every day. \u003cbreak time=\"3s\" /> I belong. \u003cbreak time=\"3s\" /> One more time, slower. \u003cbreak time=\"2s\" /> I work... hard. \u003cbreak time=\"3s\" /> I listen... and I learn. \u003cbreak time=\"3s\" /> I am a good... teammate. \u003cbreak time=\"3s\" /> I get better... every day. \u003cbreak time=\"3s\" /> I belong. \u003cbreak time=\"3s\" /> Good night."}]}</script>
+<script>
+const LIB = JSON.parse(document.getElementById("library").textContent);
+const SPEECHES = LIB.speeches;
+const COACH = {
+  fire_me_up: { name: "Coach Iron", type: "Fire me up", color: "var(--iron)" },
+  calm_me_down: { name: "Coach Walt", type: "Calm me down", color: "var(--walt)" },
+  give_me_confidence: { name: "Coach Jay", type: "Give me confidence", color: "var(--jay)" },
+  night_talk: { name: "Dr. Rest", type: "Night talk", color: "var(--rest)" },
+};
+const LIKES = ["The voice", "The words", "Got me pumped", "Calmed me down", "Basketball tips", "The story", "Funny", "Right length", "Made me feel good"];
+const DISLIKES = ["Too long", "Too short", "Cheesy", "Boring", "Too intense", "Too soft", "Didn't fit my mood", "Voice sounded weird", "Hard to understand"];
+
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const plain = t => t.replace(/<break[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+
+let tester = null;
+try { tester = localStorage.getItem("pc_tester"); } catch (e) {}
+let state = { screen: "home" };
+let audio = null;
+
+// ---------- storage ----------
+// Every rating is kept on this phone (to know what he's heard) and sent to the
+// Supabase "ratings" table. Ones that fail to send wait in a queue and retry.
+const SUPABASE_URL = "__SUPABASE_URL__", SUPABASE_KEY = "__SUPABASE_KEY__";
+function load(k) { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+let ratings = load("pc_history");
+let pending = load("pc_pending");
+function deviceId() { let d = null; try { d = localStorage.getItem("pc_device"); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem("pc_device", d); } } catch (e) {} return d; }
+
+async function send(r) {
+  if (SUPABASE_URL.startsWith("__")) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/ratings`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(r),
+    });
+    return res.ok;
+  } catch (e) { return false; }
+}
+async function flushPending() {
+  if (!pending.length) return;
+  const left = [];
+  for (const r of pending) if (!(await send(r))) left.push(r);
+  pending = left; store("pc_pending", pending);
+  if (state.screen === "home") render();
+}
+flushPending();
+window.addEventListener("online", flushPending);
+
+async function saveRating(r) {
+  ratings.push(r); store("pc_history", ratings);
+  if (await send(r)) { flushPending(); return true; }
+  pending.push(r); store("pc_pending", pending);
+  return false;
+}
+const ratedBy = (who) => ratings.filter(r => r.tester === who);
+const ratedIds = (who) => new Set(ratedBy(who).map(r => r.speech_id));
+
+// ---------- matching ----------
+function confBand(n) { return n <= 4 ? "low" : n <= 7 ? "mid" : "high"; }
+function contextOf(c) { return c.mode === "game" ? c.opponent : (c.intensity <= 2 ? "easy" : "hard"); }
+function pickSpeech(c) {
+  const times = {};
+  for (const r of ratedBy(tester)) times[r.speech_id] = (times[r.speech_id] || 0) + 1;
+  const pool = SPEECHES.filter(s => s.persona === c.type);
+  let best = null, bestScore = -1e9;
+  for (const s of pool) {
+    let sc = 0;
+    if (s.mode === c.mode) sc += 3; else if (s.mode === "any") sc += 2;
+    if (s.confidence.includes(confBand(c.confidence))) sc += 2;
+    if (s.context.includes(contextOf(c))) sc += 2;
+    if (s.feeling.includes(c.feeling)) sc += 2;
+    if (s.focus.includes(c.focus)) sc += 2;
+    sc -= 20 * (times[s.id] || 0);        // unheard first, then least-heard
+    sc += Math.random() * 0.5;            // break ties
+    if (sc > bestScore) { bestScore = sc; best = s; }
+  }
+  return best;
+}
+
+// ---------- check-in steps ----------
+const STEPS = [
+  { key: "sport", q: "What sport?", opts: [["basketball", "Basketball"], ["soon", "More sports coming", true]] },
+  { key: "mode", q: "Game or practice?", opts: [["game", "Game"], ["practice", "Practice"]], cls: "two" },
+  { key: "confidence", q: "How confident do you feel right now?", nums: 10, scale: ["Not at all", "Super confident"] },
+  { key: "opponent", q: "How good is the other team?", when: c => c.mode === "game",
+    opts: [["weaker", "Weaker", "We should win"], ["even", "About even", "Could go either way"], ["tougher", "Tougher", "They're really good"]] },
+  { key: "intensity", q: "How hard will practice be?", when: c => c.mode === "practice", nums: 5, scale: ["Easy", "Super hard"] },
+  { key: "feeling", q: "How are you feeling?", opts: [["pumped", "Pumped"], ["nervous", "Nervous"], ["tired", "Tired"], ["frustrated", "Frustrated"]], cls: "two" },
+  { key: "focus", q: "What do you want to work on?", opts: [["rebounds", "Rebounds"], ["ball_care", "Taking care of the ball"], ["defense", "Defense"], ["none", "Nothing, I'm feeling good"]] },
+  { key: "type", q: "What kind of speech?", opts: [["fire_me_up", "Fire me up", "Coach Iron"], ["calm_me_down", "Calm me down", "Coach Walt"], ["give_me_confidence", "Give me confidence", "Coach Jay"]] },
+];
+function activeSteps(c) { return STEPS.filter(s => !s.when || s.when(c)); }
+
+// ---------- screens ----------
+function go(screen, extra = {}) { stopAudio(); state = { ...state, ...extra, screen }; render(); window.scrollTo(0, 0); }
+
+function topBar(backTo) {
+  return `<div class="top">${backTo ? `<button class="back" data-go="${backTo}">‹ Back</button>` : "<span></span>"}
+    ${tester ? `<span class="who">Testing: <b>${esc(tester)}</b> <button data-act="switch">Switch</button></span>` : ""}</div>`;
+}
+function saveNote() {
+  if (pending.length) return `<p class="note">${pending.length} rating${pending.length > 1 ? "s are" : " is"} saved on this phone and will send when you're back online.</p>`;
+  return "";
+}
+
+function render() {
+  if (!tester) return renderWho();
+  ({ home: renderHome, step: renderStep, play: renderPlay, rate: renderRate, thanks: renderThanks, browse: renderBrowse, night: renderNight }[state.screen] || renderHome)();
+}
+
+function renderWho() {
+  const past = [...new Set(ratings.map(r => r.tester))];
+  app.innerHTML = `<h1>Pregame Coach</h1><p class="sub">Who's testing today?</p>
+    ${past.length ? `<div class="choices">${past.map(t => `<button class="choice" data-tester="${esc(t)}">${esc(t)}</button>`).join("")}</div><p class="label">Someone new?</p>` : ""}
+    <form id="whoForm" class="row" style="gap:10px">
+      <input id="whoName" autocomplete="given-name" maxlength="30" placeholder="Your first name" style="flex:2;min-width:0;border:2px solid var(--line);border-radius:14px;padding:14px;font:500 17px var(--body);background:var(--surface);color:var(--fg)">
+      <button class="btn" style="flex:1" type="submit">Go</button>
+    </form>`;
+  document.getElementById("whoForm").onsubmit = e => {
+    e.preventDefault();
+    const n = document.getElementById("whoName").value.trim().slice(0, 30);
+    if (!n) return;
+    tester = n; try { localStorage.setItem("pc_tester", tester); } catch (er) {} go("home");
+  };
+}
+
+function renderHome() {
+  const done = ratedIds(tester);
+  const n = SPEECHES.filter(s => done.has(s.id)).length;
+  app.innerHTML = `${topBar()}
+    <h1>Pregame Coach</h1>
+    <p class="sub">Listen to a speech, then tell us what you thought. Your scores help write better speeches.</p>
+    <button class="big-mode pre" data-act="start"><b>Pregame speech</b><span>Quick check-in, then your coach talks</span></button>
+    <button class="big-mode night" data-go="night"><b>Night talk</b><span>Wind down before bed</span></button>
+    <div class="progress-card"><div class="row" style="justify-content:space-between"><b>You've rated ${n} of ${SPEECHES.length}</b></div>
+      <div class="bar"><i style="width:${Math.round(100 * n / SPEECHES.length)}%"></i></div>
+      <button class="link" data-go="browse">See all speeches ›</button></div>
+    ${saveNote()}`;
+}
+
+function renderStep() {
+  const c = state.checkin, steps = activeSteps(c), i = state.stepIdx, s = steps[i];
+  let body;
+  if (s.nums) {
+    body = `<div class="choices five">${Array.from({ length: s.nums }, (_, k) => `<button class="choice num ${c[s.key] === k + 1 ? "on" : ""}" data-pick="${k + 1}">${k + 1}</button>`).join("")}</div>
+      <div class="scale"><span>${s.scale[0]}</span><span>${s.scale[1]}</span></div>`;
+  } else {
+    body = `<div class="choices ${s.cls || ""}">${s.opts.map(([v, label, sub]) =>
+      `<button class="choice ${c[s.key] === v ? "on" : ""}" data-pick="${v}" ${v === "soon" ? "disabled" : ""}>${esc(label)}${sub && sub !== true ? `<small>${esc(sub)}</small>` : ""}</button>`).join("")}</div>`;
+  }
+  app.innerHTML = `${topBar(i === 0 ? "home" : "prev")}
+    <p class="step">Step ${i + 1} of ${steps.length}</p><h2>${esc(s.q)}</h2>${body}`;
+}
+
+function renderPlay() {
+  const s = state.speech, coach = COACH[s.persona];
+  app.innerHTML = `${topBar(state.from || "home")}
+    <div class="player">
+      <span class="coach-badge" style="background:${coach.color}">${esc(coach.name)} · ${esc(coach.type)}</span>
+      <h2>${esc(s.title)}</h2>
+      <button class="play" id="playBtn" aria-label="Play"></button>
+      <div class="track"><i id="trackFill"></i></div>
+      <span class="time" id="time">0:00</span>
+      <details class="words"><summary>Show the words</summary><p>${esc(plain(s.text))}</p></details>
+    </div>
+    <button class="btn" data-act="toRate">Rate this speech</button>
+    ${s.persona === "night_talk" ? "" : `<button class="btn ghost" data-act="another">Skip, play a different one</button>`}`;
+  setupAudio(s);
+}
+
+const PLAY_ICON = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+const PAUSE_ICON = `<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>`;
+function fmt(t) { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; }
+function setupAudio(s) {
+  audio = new Audio(`clips/${s.id}.mp3`);
+  audio.preload = "auto";
+  state.listened = 0; state.finished = false;
+  const btn = document.getElementById("playBtn"), fill = document.getElementById("trackFill"), time = document.getElementById("time");
+  const sync = () => { btn.innerHTML = audio.paused ? PLAY_ICON : PAUSE_ICON; btn.setAttribute("aria-label", audio.paused ? "Play" : "Pause"); };
+  sync();
+  btn.onclick = () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); };
+  audio.onplay = audio.onpause = sync;
+  audio.ontimeupdate = () => {
+    state.listened = Math.max(state.listened, audio.currentTime);
+    const d = audio.duration || 0;
+    fill.style.width = d ? `${100 * audio.currentTime / d}%` : "0";
+    time.textContent = `${fmt(audio.currentTime)} / ${fmt(d)}`;
+  };
+  audio.onended = () => { state.finished = true; sync(); go("rate"); };
+}
+function stopAudio() { if (audio) { audio.pause(); audio.src = ""; audio = null; } }
+
+function renderRate() {
+  const s = state.speech, r = state.rating || (state.rating = { stars: 0, liked: [], disliked: [], note: "", favorite: false });
+  const starSvg = `<svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>`;
+  const words = ["Bad", "Meh", "OK", "Good", "Awesome"];
+  app.innerHTML = `${topBar()}
+    <p class="step">${esc(COACH[s.persona].name)}</p><h2>How was “${esc(s.title)}”?</h2>
+    <div class="stars">${words.map((w, k) => `<button class="star ${r.stars > k ? "on" : ""}" data-star="${k + 1}" aria-label="${k + 1} stars">${starSvg}${w}</button>`).join("")}</div>
+    <p class="label">What did you like?</p>
+    <div class="chips">${LIKES.map(x => `<button class="chip good ${r.liked.includes(x) ? "on" : ""}" data-like="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+    <p class="label">What didn't you like?</p>
+    <div class="chips">${DISLIKES.map(x => `<button class="chip bad ${r.disliked.includes(x) ? "on" : ""}" data-dislike="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+    <p class="label">Anything else? <span class="sub" style="font-weight:400">(optional)</span></p>
+    <textarea id="note" placeholder="What would make it better? Tap the mic on your keyboard to talk.">${esc(r.note)}</textarea>
+    <label class="fav"><input type="checkbox" id="fav" ${r.favorite ? "checked" : ""}> Save to my favorites</label>
+    <button class="btn" data-act="submit" ${r.stars ? "" : "disabled"}>${r.stars ? "Send my rating" : "Pick a star score first"}</button>
+    ${saveNote()}`;
+  document.getElementById("note").oninput = e => { r.note = e.target.value; };
+  document.getElementById("fav").onchange = e => { r.favorite = e.target.checked; };
+}
+
+function renderThanks() {
+  const night = state.speech.persona === "night_talk";
+  app.innerHTML = `${topBar()}<div class="center" style="display:flex;flex-direction:column;gap:12px;padding-top:24px">
+    <h1>Got it!</h1><p class="sub">${state.savedRemote ? "Your rating was sent." : "Your rating is saved on this phone."} Thanks, ${esc(tester)}.</p></div>
+    ${night ? `<button class="btn" data-go="night">Another night talk</button>` :
+      `<button class="btn" data-act="another">Hear another speech</button><button class="btn ghost" data-act="start">New check-in</button>`}
+    <button class="btn ghost" data-go="home">Home</button>`;
+}
+
+function listItem(s, done) {
+  return `<button class="item" data-open="${s.id}"><span class="dot" style="background:${COACH[s.persona].color}"></span>
+    <span class="t"><b>${esc(s.title)}</b><small>${esc(COACH[s.persona].name)}${s.mode && s.mode !== "night" ? " · " + esc(s.mode) : ""}</small></span>
+    ${done.has(s.id) ? `<span class="done">✓ Rated</span>` : ""}</button>`;
+}
+function renderBrowse() {
+  const done = ratedIds(tester);
+  app.innerHTML = `${topBar("home")}<h2>All speeches</h2><p class="sub">Tap any speech to hear it and rate it.</p>
+    ${Object.keys(COACH).map(p => `<p class="group-h" style="color:${COACH[p].color}">${esc(COACH[p].name)} · ${esc(COACH[p].type)}</p>
+      <div class="list">${SPEECHES.filter(s => s.persona === p).map(s => listItem(s, done)).join("")}</div>`).join("")}`;
+}
+function renderNight() {
+  const done = ratedIds(tester);
+  app.innerHTML = `${topBar("home")}<h2>Night talk</h2><p class="sub">Get in bed, turn the lights down, and pick one. Dr. Rest will walk you through it.</p>
+    <div class="list">${SPEECHES.filter(s => s.persona === "night_talk").map(s => listItem(s, done)).join("")}</div>`;
+}
+
+// ---------- events ----------
+app.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const d = t.dataset;
+  if (d.tester) { tester = d.tester; try { localStorage.setItem("pc_tester", tester); } catch (er) {} go("home"); return; }
+  if (d.go === "prev") { state.stepIdx--; render(); return; }
+  if (d.go) { go(d.go); return; }
+  if (d.open) { const s = SPEECHES.find(x => x.id === d.open); go("play", { speech: s, checkin: null, rating: null, from: s.persona === "night_talk" ? "night" : "browse" }); return; }
+  if (d.pick !== undefined) {
+    const c = state.checkin, s = activeSteps(c)[state.stepIdx];
+    c[s.key] = s.nums ? Number(d.pick) : d.pick;
+    const steps = activeSteps(c);
+    if (state.stepIdx + 1 < steps.length) { state.stepIdx++; render(); window.scrollTo(0, 0); }
+    else go("play", { speech: pickSpeech(c), rating: null, from: "home" });
+    return;
+  }
+  if (d.star) { state.rating.stars = Number(d.star); renderRate(); return; }
+  if (d.like) { toggle(state.rating.liked, d.like); t.classList.toggle("on"); return; }
+  if (d.dislike) { toggle(state.rating.disliked, d.dislike); t.classList.toggle("on"); return; }
+  switch (d.act) {
+    case "switch": tester = null; try { localStorage.removeItem("pc_tester"); } catch (er) {} stopAudio(); render(); break;
+    case "start": go("step", { checkin: { sport: null }, stepIdx: 0 }); break;
+    case "toRate": if (audio) state.listened = Math.max(state.listened || 0, audio.currentTime); go("rate"); break;
+    case "another": {
+      const c = state.checkin;
+      const next = c ? pickSpeech(c) : SPEECHES.filter(s => s.persona === state.speech.persona && !ratedIds(tester).has(s.id) && s.id !== state.speech.id)[0];
+      if (next) go("play", { speech: next, rating: null }); else go("browse");
+      break;
+    }
+    case "submit": submit(t); break;
+  }
+});
+function toggle(arr, v) { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
+
+async function submit(btn) {
+  btn.disabled = true; btn.textContent = "Sending…";
+  const s = state.speech, r = state.rating, c = state.checkin;
+  const doc = {
+    tester, speech_id: s.id, persona: s.persona, title: s.title, style: s.style || [],
+    stars: r.stars, liked: r.liked, disliked: r.disliked, note: r.note.trim().slice(0, 2000), favorite: r.favorite,
+    checkin: c ? { mode: c.mode, confidence: c.confidence, opponent: c.opponent || null, intensity: c.intensity || null, feeling: c.feeling, focus: c.focus, type: c.type } : null,
+    listened_secs: Math.round(state.listened || 0), finished: !!state.finished,
+    rated_at: new Date().toISOString(), library_version: LIB.version, device_id: deviceId(),
+  };
+  state.savedRemote = await saveRating(doc);
+  go("thanks");
+}
+
+render();
+</script>
+
+</body>
+</html>
