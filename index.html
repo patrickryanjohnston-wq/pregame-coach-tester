@@ -173,8 +173,6 @@ async function doFlush() {
   }
   if (state.screen === "home") render();
 }
-flushPending();
-window.addEventListener("online", flushPending);
 
 async function saveRating(r) {
   // Queue first, so a rating survives the page closing mid-send.
@@ -501,6 +499,8 @@ async function submitNight() {
 }
 
 render();
+flushPending();  // send anything left over from an earlier visit
+window.addEventListener("online", flushPending);
 </script>
 
 </body>
