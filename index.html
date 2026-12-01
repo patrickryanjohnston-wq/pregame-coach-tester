@@ -209,7 +209,27 @@ const STEPS = [
   { key: "focus", q: "What do you want to work on?", opts: [["rebounds", "Rebounds"], ["ball_care", "Taking care of the ball"], ["defense", "Defense"], ["none", "Nothing, I'm feeling good"]] },
   { key: "type", q: "What kind of speech?", opts: [["fire_me_up", "Fire me up", "Coach Iron"], ["calm_me_down", "Calm me down", "Coach Walt"], ["give_me_confidence", "Give me confidence", "Coach Jay"]] },
 ];
-function activeSteps(c) { return STEPS.filter(s => !s.when || s.when(c)); }
+const NIGHT_STEPS = [
+  { key: "day", q: "How was your day?", opts: [["awesome", "Awesome"], ["good", "Good"], ["okay", "Okay"], ["rough", "Rough"], ["really_hard", "Really hard"]] },
+  { key: "feel", q: "How do you feel right now?", opts: [["happy", "Happy"], ["calm", "Calm"], ["wound_up", "Wound up"], ["worried", "Worried"], ["sad", "Sad"]] },
+  { key: "tomorrow", q: "Is tomorrow a big day?", opts: [["game", "Big game"], ["practice", "Practice"], ["school", "Big day at school"], ["normal", "Just a normal day"], ["off", "Day off"]] },
+];
+function activeSteps(c) { return (state.flow === "night" ? NIGHT_STEPS : STEPS).filter(s => !s.when || s.when(c)); }
+
+// Which night talk fits tonight's answers (least-heard first among equals).
+function pickNight(c) {
+  const times = {};
+  for (const r of ratedBy(tester)) times[r.speech_id] = (times[r.speech_id] || 0) + 1;
+  const want = ["rough", "really_hard"].includes(c.day) || ["worried", "sad"].includes(c.feel) ? "rest-02"
+    : c.tomorrow === "game" ? "rest-01" : c.tomorrow === "practice" ? "rest-03" : null;
+  const talks = SPEECHES.filter(s => s.persona === "night_talk");
+  return talks.map(s => ({ s, sc: (s.id === want ? 10 : 0) - 3 * (times[s.id] || 0) + Math.random() }))
+    .sort((a, b) => b.sc - a.sc)[0].s;
+}
+
+// A night talk he played but hasn't rated yet, kept so he can rate it in the morning.
+function nightPending() { try { return JSON.parse(localStorage.getItem("pc_night_pending") || "null"); } catch (e) { return null; } }
+function setNightPending(p) { try { if (p) localStorage.setItem("pc_night_pending", JSON.stringify(p)); else localStorage.removeItem("pc_night_pending"); } catch (e) {} }
 
 // ---------- screens ----------
 function go(screen, extra = {}) { stopAudio(); state = { ...state, ...extra, screen }; render(); window.scrollTo(0, 0); }
@@ -225,7 +245,7 @@ function saveNote() {
 
 function render() {
   if (!tester) return renderWho();
-  ({ home: renderHome, step: renderStep, play: renderPlay, rate: renderRate, thanks: renderThanks, browse: renderBrowse, night: renderNight }[state.screen] || renderHome)();
+  ({ home: renderHome, step: renderStep, play: renderPlay, rate: renderRate, thanks: renderThanks, browse: renderBrowse, night: renderNight, sleep: renderSleep, nightrate: renderNightRate }[state.screen] || renderHome)();
 }
 
 function renderWho() {
@@ -247,11 +267,14 @@ function renderWho() {
 function renderHome() {
   const done = ratedIds(tester);
   const n = SPEECHES.filter(s => done.has(s.id)).length;
+  const np = nightPending();
   app.innerHTML = `${topBar()}
     <h1>Pregame Coach</h1>
     <p class="sub">Listen to a speech, then tell us what you thought. Your scores help write better speeches.</p>
+    ${np && np.tester === tester ? `<div class="progress-card"><b>Rate last night's talk</b><span class="sub">Two quick taps about “${esc(np.title)}”.</span>
+      <button class="btn" data-act="rateNight">Rate it now</button></div>` : ""}
     <button class="big-mode pre" data-act="start"><b>Pregame speech</b><span>Quick check-in, then your coach talks</span></button>
-    <button class="big-mode night" data-go="night"><b>Night talk</b><span>Wind down before bed</span></button>
+    <button class="big-mode night" data-act="startNight"><b>Night talk</b><span>Three quick questions, then wind down for bed</span></button>
     <div class="progress-card"><div class="row" style="justify-content:space-between"><b>You've rated ${n} of ${SPEECHES.length}</b></div>
       <div class="bar"><i style="width:${Math.round(100 * n / SPEECHES.length)}%"></i></div>
       <button class="link" data-go="browse">See all speeches ›</button></div>
@@ -283,7 +306,7 @@ function renderPlay() {
       <span class="time" id="time">0:00</span>
       <details class="words"><summary>Show the words</summary><p>${esc(plain(s.text))}</p></details>
     </div>
-    <button class="btn" data-act="toRate">${s.persona === "night_talk" ? "Answer 3 quick questions" : "Rate this speech"}</button>
+    <button class="btn" data-act="toRate">${s.persona === "night_talk" ? "Rate this talk" : "Rate this speech"}</button>
     ${s.persona === "night_talk" ? "" : `<button class="btn ghost" data-act="another">Skip, play a different one</button>`}`;
   setupAudio(s);
 }
@@ -306,26 +329,46 @@ function setupAudio(s) {
     fill.style.width = d ? `${100 * audio.currentTime / d}%` : "0";
     time.textContent = `${fmt(audio.currentTime)} / ${fmt(d)}`;
   };
-  audio.onended = () => { state.finished = true; sync(); go("rate"); };
+  const night = s.persona === "night_talk";
+  audio.addEventListener("play", () => {
+    if (night) setNightPending({ tester, speech_id: s.id, title: s.title, style: s.style || [], checkin: state.checkin || null, started_at: new Date().toISOString(), listened: 0, finished: false });
+  }, { once: true });
+  audio.onended = () => { state.finished = true; sync(); if (night) { noteNightProgress(); go("sleep"); } else go("rate"); };
 }
-function stopAudio() { if (audio) { audio.pause(); audio.src = ""; audio = null; } }
+function noteNightProgress() {
+  const p = nightPending();
+  if (p && state.speech && p.speech_id === state.speech.id) {
+    p.listened = Math.max(p.listened || 0, Math.round(state.listened || 0));
+    p.finished = p.finished || !!state.finished;
+    setNightPending(p);
+  }
+}
+function stopAudio() { if (audio) { noteNightProgress(); audio.pause(); audio.src = ""; audio = null; } }
 
-// Night talks get three one-tap questions instead of stars and chips.
-const NIGHT_QS = [
-  { key: "day", q: "How was your day?", opts: ["Great", "Okay", "Rough"] },
-  { key: "feel_now", q: "How do you feel now?", opts: ["Still wound up", "A little calmer", "Relaxed", "Sleepy"] },
-  { key: "helped", q: "Did the talk help?", opts: ["Not really", "A little", "A lot"] },
+function renderSleep() {
+  app.innerHTML = `<div class="center" style="display:flex;flex-direction:column;gap:14px;padding-top:48px">
+    <h1>Sleep well</h1><p class="sub">Good night, ${esc(tester)}. You can tell us about this talk now or in the morning.</p></div>
+    <button class="btn ghost" data-act="rateNight">Rate it now</button>
+    <button class="btn ghost" data-go="home">Rate it in the morning</button>`;
+}
+
+// Night talk rating: right after the talk, or the next morning (then it also asks about sleep).
+const NIGHT_RATE_QS = [
+  { key: "helped", q: "Did the talk help you relax?", opts: ["Not at all", "A little", "Some", "A lot", "I fell asleep!"] },
+  { key: "slept", q: "How did you sleep?", morning: true, opts: ["Great", "Good", "Okay", "Not great", "Bad"] },
 ];
+function isMorningAfter(p) { return p && (Date.now() - new Date(p.started_at).getTime()) > 4 * 3600 * 1000; }
 function renderNightRate() {
+  const p = nightPending();
+  if (!p) { go("home"); return; }
   const r = state.rating || (state.rating = { answers: {} });
-  const done = NIGHT_QS.every(q => r.answers[q.key]);
-  app.innerHTML = `${topBar()}
-    <p class="step">Dr. Rest</p><h2>Three quick questions</h2>
-    ${NIGHT_QS.map(q => `<p class="label">${esc(q.q)}</p>
-      <div class="choices ${q.opts.length === 4 ? "two" : ""}" style="${q.opts.length === 3 ? "grid-template-columns:repeat(3,1fr)" : ""}">
-        ${q.opts.map(o => `<button class="choice ${r.answers[q.key] === o ? "on" : ""}" style="text-align:center;align-items:center" data-nq="${q.key}" data-nv="${esc(o)}">${esc(o)}</button>`).join("")}
-      </div>`).join("")}
-    <button class="btn" data-act="submit" ${done ? "" : "disabled"}>${done ? "Done, good night" : "Answer all three"}</button>
+  const qs = NIGHT_RATE_QS.filter(q => !q.morning || isMorningAfter(p));
+  const done = qs.every(q => r.answers[q.key]);
+  app.innerHTML = `${topBar("home")}
+    <p class="step">Dr. Rest</p><h2>“${esc(p.title)}”</h2>
+    ${qs.map(q => `<p class="label">${esc(q.q)}</p>
+      <div class="choices">${q.opts.map(o => `<button class="choice ${r.answers[q.key] === o ? "on" : ""}" data-nq="${q.key}" data-nv="${esc(o)}">${esc(o)}</button>`).join("")}</div>`).join("")}
+    <button class="btn" data-act="submit" ${done ? "" : "disabled"}>${done ? "Send" : qs.length > 1 ? "Answer both" : "Pick one"}</button>
     ${saveNote()}`;
 }
 
@@ -354,7 +397,7 @@ function renderThanks() {
   const night = state.speech.persona === "night_talk";
   app.innerHTML = `${topBar()}<div class="center" style="display:flex;flex-direction:column;gap:12px;padding-top:24px">
     <h1>Got it!</h1><p class="sub">${state.savedRemote ? "Your rating was sent." : "Your rating is saved on this phone."} Thanks, ${esc(tester)}.</p></div>
-    ${night ? `<button class="btn" data-go="night">Another night talk</button>` :
+    ${night ? "" :
       `<button class="btn" data-act="another">Hear another speech</button><button class="btn ghost" data-act="start">New check-in</button>`}
     <button class="btn ghost" data-go="home">Home</button>`;
 }
@@ -383,13 +426,13 @@ app.addEventListener("click", e => {
   if (d.tester) { tester = d.tester; try { localStorage.setItem("pc_tester", tester); } catch (er) {} go("home"); return; }
   if (d.go === "prev") { state.stepIdx--; render(); return; }
   if (d.go) { go(d.go); return; }
-  if (d.open) { const s = SPEECHES.find(x => x.id === d.open); go("play", { speech: s, checkin: null, rating: null, from: s.persona === "night_talk" ? "night" : "browse" }); return; }
+  if (d.open) { const s = SPEECHES.find(x => x.id === d.open); go("play", { speech: s, checkin: null, rating: null, from: "browse" }); return; }
   if (d.pick !== undefined) {
     const c = state.checkin, s = activeSteps(c)[state.stepIdx];
     c[s.key] = s.nums ? Number(d.pick) : d.pick;
     const steps = activeSteps(c);
     if (state.stepIdx + 1 < steps.length) { state.stepIdx++; render(); window.scrollTo(0, 0); }
-    else go("play", { speech: pickSpeech(c), rating: null, from: "home" });
+    else go("play", { speech: state.flow === "night" ? pickNight(c) : pickSpeech(c), rating: null, from: "home" });
     return;
   }
   if (d.star) { state.rating.stars = Number(d.star); renderRate(); return; }
@@ -398,8 +441,10 @@ app.addEventListener("click", e => {
   if (d.dislike) { toggle(state.rating.disliked, d.dislike); t.classList.toggle("on"); return; }
   switch (d.act) {
     case "switch": tester = null; try { localStorage.removeItem("pc_tester"); } catch (er) {} stopAudio(); render(); break;
-    case "start": go("step", { checkin: { sport: null }, stepIdx: 0 }); break;
-    case "toRate": if (audio) state.listened = Math.max(state.listened || 0, audio.currentTime); go("rate"); break;
+    case "start": go("step", { flow: "pre", checkin: { sport: null }, stepIdx: 0 }); break;
+    case "startNight": go("step", { flow: "night", checkin: {}, stepIdx: 0 }); break;
+    case "rateNight": go("nightrate", { rating: null }); break;
+    case "toRate": if (audio) state.listened = Math.max(state.listened || 0, audio.currentTime); go(state.speech.persona === "night_talk" ? "nightrate" : "rate", { rating: null }); break;
     case "another": {
       const c = state.checkin;
       const next = c ? pickSpeech(c) : SPEECHES.filter(s => s.persona === state.speech.persona && !ratedIds(tester).has(s.id) && s.id !== state.speech.id)[0];
@@ -413,8 +458,9 @@ function toggle(arr, v) { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1)
 
 async function submit(btn) {
   btn.disabled = true; btn.textContent = "Sending…";
+  if (state.screen === "nightrate") return submitNight();
   const s = state.speech, r = state.rating, c = state.checkin;
-  const night = s.persona === "night_talk";
+  const night = false;
   const doc = {
     tester, speech_id: s.id, persona: s.persona, title: s.title, style: s.style || [],
     stars: night ? null : r.stars, liked: night ? [] : r.liked, disliked: night ? [] : r.disliked,
@@ -426,6 +472,20 @@ async function submit(btn) {
   };
   state.savedRemote = await saveRating(doc);
   go("thanks");
+}
+
+async function submitNight() {
+  const p = nightPending(), r = state.rating;
+  const doc = {
+    tester: p.tester, speech_id: p.speech_id, persona: "night_talk", title: p.title, style: p.style || [],
+    stars: null, liked: [], disliked: [], note: "", favorite: false,
+    answers: { ...r.answers, rated: isMorningAfter(p) ? "next_morning" : "right_after" },
+    checkin: p.checkin, listened_secs: Math.min(3600, p.listened || 0), finished: !!p.finished,
+    rated_at: new Date().toISOString(), library_version: LIB.version, device_id: deviceId(),
+  };
+  setNightPending(null);
+  state.savedRemote = await saveRating(doc);
+  go("thanks", { speech: SPEECHES.find(x => x.id === p.speech_id) });
 }
 
 render();
